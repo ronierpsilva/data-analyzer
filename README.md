@@ -11,16 +11,17 @@ Não precisa de backend, banco de dados, instalação ou login. Basta abrir o ar
 Foi pensado para ser genérico de propósito — a mesma ferramenta serve para notas de alunos, controle de estoque, indicadores financeiros, exames laboratoriais, métricas de produção e qualquer planilha que tenha números e faixas de tolerância.
 ## 📸 Screenshots
 
-   > Substitua as imagens abaixo pelos prints do seu projeto (veja a seção Como adicionar prints).
+### Tela de parâmetros 
+<img src="screenshots/dash.png" width="600" /> 
 
-Tela de parâmetros <b>
-< img src="https://docs/screenshots/dash.png"/>
-Gráfico de linha <b>
-https://screenshots/graficodelinhas.png 
-Gráfico de barras e rosquinha <b>
-https://screenshots/barraerosquinha.png	<b>
-Relatório em PDF <b>
-https:screenshots/relatorio.png <b>
+### Gráfico de linha 
+<img src="screenshots/graficosdelinhas.png" width="600"/>
+
+### Gráfico de barra e rosquinha 
+<img src="screenshots/barraerosquinha.png" width="600" /> 
+
+### Relatório em PDF 
+<img src="screenshots/relatorio.png" width="600"/>
 
 ## ✨ Funcionalidades
 
