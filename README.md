@@ -13,10 +13,14 @@ Foi pensado para ser genérico de propósito — a mesma ferramenta serve para n
 
    > Substitua as imagens abaixo pelos prints do seu projeto (veja a seção Como adicionar prints).
 
-Tela de parâmetros	Gráficos com evolução individual
-https://docs/screenshots/dash.png	https:screenshots/relatorio.png
-Relatório na tela	Relatório em PDF
-https://screenshots/barraerosquinha.png	https://docs/screenshots/graficodelinhas.png
+Tela de parâmetros <b>
+< img src="https://docs/screenshots/dash.png"/>
+Gráfico de linha <b>
+https://screenshots/graficodelinhas.png 
+Gráfico de barras e rosquinha <b>
+https://screenshots/barraerosquinha.png	<b>
+Relatório em PDF <b>
+https:screenshots/relatorio.png <b>
 
 ## ✨ Funcionalidades
 
