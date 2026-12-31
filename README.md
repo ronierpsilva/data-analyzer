@@ -130,13 +130,13 @@ Configuração no parâmetro Estoque:
 Planilha com colunas como Paciente, Glicose, Colesterol, Hemoglobina. Basta ajustar os limites de referência de cada exame — o app já classifica automaticamente cada paciente.
 ## 🖥️ Tecnologias
 Tecnologia	Uso
-HTML5 + CSS (Tailwind via CDN)	Interface
-JavaScript vanilla	Toda a lógica da aplicação
-Chart.js	Gráficos de barras, rosca e linhas
-SheetJS (xlsx)	Leitura de arquivos .xlsx / .xls
-localStorage	Persistência dos projetos
+HTML5 + CSS (Tailwind via CDN)	Interface <b>
+JavaScript vanilla	Toda a lógica da aplicação  <b>
+Chart.js	Gráficos de barras, rosca e linhas  <b>
+SheetJS (xlsx)	Leitura de arquivos .xlsx / .xls  <b>
+localStorage	Persistência dos projetos  <b>
 
-Nenhuma etapa de build. Um único arquivo .html e pronto.
+Nenhuma etapa de build. Um único arquivo .html e pronto.  <b>
 
 ## 🧠 Como funciona a lógica de status
 
