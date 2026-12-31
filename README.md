@@ -9,14 +9,14 @@ O Data Analyzer é uma aplicação web de página única (single-file HTML) que 
 Não precisa de backend, banco de dados, instalação ou login. Basta abrir o arquivo no navegador, importar um .csv ou .xlsx e pronto: cada coluna numérica vira um parâmetro analisado automaticamente, com classificação em 🟢 Normal, 🟡 Atenção ou 🔴 Crítico.
 
 Foi pensado para ser genérico de propósito — a mesma ferramenta serve para notas de alunos, controle de estoque, indicadores financeiros, exames laboratoriais, métricas de produção e qualquer planilha que tenha números e faixas de tolerância.
-📸 Screenshots
+## 📸 Screenshots
 
    > Substitua as imagens abaixo pelos prints do seu projeto (veja a seção Como adicionar prints).
 
 Tela de parâmetros	Gráficos com evolução individual
-https://docs/screenshots/01-parametros.png	https://docs/screenshots/02-graficos.png
+https://docs/screenshots/dash.png	https:screenshots/relatorio.png
 Relatório na tela	Relatório em PDF
-https://docs/screenshots/03-relatorio.png	https://docs/screenshots/04-pdf.png
+https://screenshots/barraerosquinha.png	https://docs/screenshots/graficodelinhas.png
 
 ## ✨ Funcionalidades
 
