@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Data Analyzer - Análise de Dados</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    .fade-in { animation: fadeIn .3s ease-in; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:none} }
+    input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+    input[type=number]{-moz-appearance:textfield}
+
+    /* NOVO: helpers de status (usados na tela e no print) */
+    .print-only { display: none; }
+    .cell-normal   { background:#ecfdf5; color:#047857; }
+    .cell-warning  { background:#fffbeb; color:#b45309; }
+    .cell-critical { background:#fef2f2; color:#b91c1c; }
+
+    /* ============ PRINT: minimalista e amigável ============ */
+    @media print {
+      @page { size: A4; margin: 1.5cm; }
+
+      * {
+        box-shadow: none !important;
+        text-shadow: none !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      html, body {
+        background: #fff !important;
+        color: #111827;
+        font-size: 10pt;
+      }
+
+      header, aside, .tab-btn, .no-print,
+      #content-params, #content-charts {
+        display: none !important;
+      }
+
+      main {
+        overflow: visible !important;
+        padding: 0 !important;
+      }
+
+      #content-summary { display: block !important; }
+
+      .print-only { display: block !important; }
+
+      /* Cabeçalho do relatório */
+      #report-header {
+        border-bottom: 1px solid #d1d5db;
+        padding-bottom: 10px;
+        margin-bottom: 20px;
+      }
+      #report-header h1 {
+        font-size: 18pt;
+        font-weight: 700;
+        margin: 0 0 4px 0;
+        color: #111827;
+      }
+      #report-header p {
+        font-size: 9pt;
+        color: #6b7280;
+        margin: 0;
+      }
+
+      /* Cards de estatística */
+      .stat-card {
+        background: #fff !important;
+        border: 1px solid #e5e7eb !important;
+        padding: 8px 10px !important;
+        border-radius: 4px !important;
+      }
+      .stat-card .stat-label {
+        font-size: 7.5pt !important;
+        color: #6b7280 !important;
+        letter-spacing: 0.03em;
+        margin-bottom: 2px !important;
+      }
+      .stat-card .stat-value {
+        font-size: 15pt !important;
+        font-weight: 700 !important;
+      }
+
+      /* Containers de relatório */
+      .report-card {
+        background: #fff !important;
+        border: 1px solid #e5e7eb !important;
+        border-radius: 4px !important;
+        overflow: visible !important;
+      }
+      .report-card-header {
+        background: #f9fafb !important;
+        border-bottom: 1px solid #e5e7eb !important;
+        padding: 8px 12px !important;
+        font-weight: 600 !important;
+        font-size: 9.5pt !important;
+        color: #111827 !important;
+      }
+
+      /* Tabelas */
+      table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        font-size: 8.5pt !important;
+      }
+      th, td {
+        border: 1px solid #e5e7eb !important;
+        padding: 4px 6px !important;
+        text-align: left;
+      }
+      th {
+        background: #f9fafb !important;
+        font-weight: 600 !important;
+        font-size: 8pt !important;
+        color: #374151 !important;
+      }
+      td { color: #1f2937; }
+      td.text-right, th.text-right { text-align: right !important; }
+      td.text-center, th.text-center { text-align: center !important; }
+      tr { page-break-inside: avoid; }
+
+      /* Cores de status suaves */
+      .cell-normal   { background:#ecfdf5 !important; color:#047857 !important; }
+      .cell-warning  { background:#fffbeb !important; color:#b45309 !important; }
+      .cell-critical { background:#fef2f2 !important; color:#b91c1c !important; }
+
+      /* Badges */
+      .badge-normal   { background:#ecfdf5 !important; color:#047857 !important; border:1px solid #a7f3d0 !important; }
+      .badge-warning  { background:#fffbeb !important; color:#b45309 !important; border:1px solid #fde68a !important; }
+      .badge-critical { background:#fef2f2 !important; color:#b91c1c !important; border:1px solid #fecaca !important; }
+
+      /* Destaques */
+      .highlight-list { font-size: 9pt; line-height: 1.6; }
+
+      /* Footer */
+      .report-footer {
+        margin-top: 24px;
+        padding-top: 10px;
+        border-top: 1px solid #e5e7eb;
+        font-size: 8pt;
+        color: #9ca3af;
+        text-align: center;
+      }
+
+      /* Tabelas com scroll não podem cortar */
+      .overflow-x-auto { overflow: visible !important; }
+
+      /* Títulos de seção no print */
+      .section-title {
+        font-size: 11pt !important;
+        font-weight: 700 !important;
+        color: #111827 !important;
+        margin: 20px 0 8px 0 !important;
+        padding-bottom: 4px;
+        border-bottom: 1px solid #d1d5db;
+      }
+    }
+  </style>
+  <script>
+    tailwind.config = { theme:{ extend:{ colors:{ normal:'#10b981', warning:'#f59e0b', critical:'#ef4444', neutral:'#9ca3af' }}}};
+  </script>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col">
+
+<header class="bg-white shadow-sm px-6 py-4 flex justify-between items-center z-10">
+  <div class="flex items-center gap-3">
+    <div class="bg-blue-600 p-2 rounded-lg text-white text-xl leading-none">📊</div>
+    <h1 class="text-xl font-bold text-gray-800">Data Analyzer</h1>
+  </div>
+  <div class="flex items-center gap-2">
+    <label class="cursor-pointer flex items-center gap-2 text-gray-600 hover:text-blue-600 px-3 py-2 rounded hover:bg-gray-50 text-sm">
+      ⬆️ Importar
+      <input type="file" accept=".json,.csv,.xlsx,.xls" onchange="handleImport(event)" class="hidden" />
+    </label>
+    <button onclick="handleExport()" class="flex items-center gap-2 text-gray-600 hover:text-blue-600 px-3 py-2 rounded hover:bg-gray-50 text-sm">
+      ⬇️ Exportar backup
+    </button>
+  </div>
+</header>
+
+<div class="flex flex-1 overflow-hidden">
+  <aside class="w-64 bg-white border-r border-gray-200 flex flex-col shrink-0">
+    <div class="p-4 border-b border-gray-200">
+      <h2 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Projetos</h2>
+      <div id="project-list" class="space-y-1"></div>
+      <button onclick="addProject()" class="mt-3 w-full text-left px-3 py-2 rounded text-sm font-medium text-blue-600 hover:bg-blue-50 border border-dashed border-blue-300">+ Novo Projeto</button>
+    </div>
+    <div class="p-4 flex-1">
+      <div class="bg-gray-50 rounded-lg p-4 text-xs text-gray-500">
+        <p class="mb-2 font-bold">💡 Dica</p>
+        <p>Importe um CSV ou Excel. Colunas numéricas viram parâmetros automaticamente. Para ver evolução, use uma coluna por período (bimestre/mês).</p>
+      </div>
+    </div>
+  </aside>
+
+  <main class="flex-1 overflow-y-auto p-8">
+    <div class="max-w-6xl mx-auto fade-in">
+      <div class="mb-8">
+        <input id="project-name" type="text"
+          class="text-3xl font-bold border-b-2 border-transparent hover:border-gray-200 focus:border-blue-500 outline-none bg-transparent w-full"
+          oninput="updateProjectName(this.value)" />
+      </div>
+
+      <div class="flex border-b border-gray-200 mb-8">
+        <button id="tab-params"  onclick="switchTab('params')"  class="tab-btn px-6 py-3 font-medium text-sm border-b-2">⚙️ Parâmetros</button>
+        <button id="tab-charts"  onclick="switchTab('charts')"  class="tab-btn px-6 py-3 font-medium text-sm border-b-2">📊 Gráficos</button>
+        <button id="tab-summary" onclick="switchTab('summary')" class="tab-btn px-6 py-3 font-medium text-sm border-b-2">📄 Relatório</button>
+      </div>
+
+      <!-- ABA PARÂMETROS -->
+      <div id="content-params" class="space-y-6">
+        <div class="flex justify-between items-center flex-wrap gap-2">
+          <h2 class="text-xl font-bold">Parâmetros</h2>
+          <div class="flex gap-2">
+            <button onclick="removeDataset()" class="bg-gray-100 hover:bg-gray-200 px-4 py-2 rounded text-sm no-print">🗑️ Remover planilha</button>
+            <button onclick="addParameter()" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 text-sm font-medium">+ Adicionar Parâmetro</button>
+          </div>
+        </div>
+        <div id="parameters-container" class="grid gap-4"></div>
+
+        <div>
+          <h3 class="text-sm font-bold text-gray-600 uppercase tracking-wider mb-2">📄 Dados da Planilha</h3>
+          <div id="dataset-preview" class="bg-white rounded-lg shadow p-4"></div>
+        </div>
+      </div>
+
+      <!-- ABA GRÁFICOS -->
+      <div id="content-charts" class="hidden">
+        <div class="flex justify-between items-center mb-4 flex-wrap gap-2">
+          <h2 class="text-xl font-bold">Gráficos</h2>
+          <select id="chart-param-select" onchange="renderCharts()" class="border rounded px-3 py-2 text-sm no-print"></select>
+        </div>
+        <div id="charts-empty" class="hidden text-gray-400 text-sm bg-white p-6 rounded-lg shadow">
+          Adicione parâmetros ou importe uma planilha para ver os gráficos.
+        </div>
+        <div id="charts-grid" class="grid md:grid-cols-2 gap-8">
+          <div class="bg-white p-4 rounded-lg shadow h-96">
+            <h3 class="font-bold mb-4 text-gray-700">Análise de Valores</h3>
+            <canvas id="barChart"></canvas>
+          </div>
+          <div class="bg-white p-4 rounded-lg shadow h-96">
+            <h3 class="font-bold mb-4 text-gray-700">Distribuição de Status</h3>
+            <canvas id="pieChart"></canvas>
+          </div>
+
+          <div class="bg-white p-4 rounded-lg shadow md:col-span-2 flex flex-col" style="height: 580px">
+            <div class="flex justify-between items-start mb-3 flex-wrap gap-3">
+              <div>
+                <h3 class="font-bold text-gray-700">📈 Evolução Individual (por linha)</h3>
+                <p class="text-xs text-gray-400 mt-1">
+                  Cada linha = um aluno. Pontos coloridos: 🟢 Normal · 🟡 Atenção · 🔴 Crítico.
+                  <span id="line-count-note"></span>
+                </p>
+              </div>
+              <div id="line-cols-selector" class="flex gap-3 flex-wrap text-xs max-w-md justify-end"></div>
+            </div>
+            <div id="line-empty" class="hidden text-gray-400 text-sm py-8 text-center">
+              Importe uma planilha com colunas de período (bimestres/meses) para ver a evolução individual.
+            </div>
+            <div id="line-canvas-wrap" class="flex-1 min-h-0">
+              <canvas id="lineChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ABA RELATÓRIO -->
+      <div id="content-summary" class="hidden space-y-6">
+
+        <!-- NOVO: cabeçalho visível só no PDF -->
+        <div id="report-header" class="print-only"></div>
+
+        <div class="flex justify-between items-center no-print">
+          <h2 class="text-xl font-bold">Relatório</h2>
+          <div class="flex gap-2">
+            <button onclick="exportReportCSV()" class="bg-gray-100 hover:bg-gray-200 px-4 py-2 rounded text-sm">⬇️ CSV</button>
+            <button onclick="window.print()" class="bg-gray-100 hover:bg-gray-200 px-4 py-2 rounded text-sm">🖨️ Imprimir</button>
+          </div>
+        </div>
+
+        <div id="summary-stats" class="grid grid-cols-2 md:grid-cols-5 gap-4"></div>
+
+        <!-- NOVO: destaques -->
+        <div id="summary-highlights"></div>
+
+        <div class="report-card bg-white rounded-lg shadow overflow-hidden">
+          <div class="report-card-header p-4 bg-gray-50 border-b font-bold">Detalhamento por parâmetro</div>
+          <div id="summary-details" class="overflow-x-auto"></div>
+        </div>
+
+        <!-- NOVO: desempenho por aluno -->
+        <div id="summary-students-card" class="report-card bg-white rounded-lg shadow overflow-hidden hidden">
+          <div class="report-card-header p-4 bg-gray-50 border-b font-bold">Desempenho por aluno</div>
+          <div id="summary-students" class="overflow-x-auto"></div>
+        </div>
+
+        <!-- NOVO: rodapé só no PDF -->
+        <div class="report-footer print-only">
+          <p>Gerado por Data Analyzer · Este relatório não substitui avaliação pedagógica.</p>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+/* ================= HELPERS ================= */
+const uid = () => Math.random().toString(36).slice(2, 11);
+const COLORS = { normal:'#10b981', warning:'#f59e0b', critical:'#ef4444', neutral:'#9ca3af' };
+const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const escapeAttr = escapeHtml;
+const fmt = (n, d=2) => Number.isFinite(n) ? n.toLocaleString('pt-BR', {minimumFractionDigits:d, maximumFractionDigits:d}) : '—';
+
+function toNumber(v) {
+  if (typeof v === 'number') return v;
+  if (v === null || v === undefined || v === '') return NaN;
+  const s = String(v).trim().replace(/\s/g, '');
+  if (s === '') return NaN;
+  if (s.includes(',') && !s.includes('.')) return parseFloat(s.replace(',', '.'));
+  if (s.includes(',') && s.includes('.')) return parseFloat(s.replace(/\./g, '').replace(',', '.'));
+  return parseFloat(s);
+}
+
+/* ================= ESTADO ================= */
+const STORAGE_KEY = 'data-analyzer-projects';
+let projects = [];
+let activeProjectId = null;
+let activeTab = 'params';
+let barChart = null, pieChart = null, lineChart = null;
+
+const LINE_COLORS = [
+  '#2563eb', '#dc2626', '#16a34a', '#d97706', '#7c3aed',
+  '#db2777', '#0891b2', '#65a30d', '#ea580c', '#4f46e5',
+  '#0d9488', '#c026d3', '#e11d48', '#0284c7', '#9333ea',
+];
+
+/* ================= STATUS ================= */
+function evaluateStatus(p, value) {
+  for (const c of (p.conditions || [])) {
+    if (c.type === 'lt'   && value <  c.value1) return { status:c.status, message:c.message };
+    if (c.type === 'gt'   && value >  c.value1) return { status:c.status, message:c.message };
+    if (c.type === 'between' && value >= c.value1 && value <= c.value2) return { status:c.status, message:c.message };
+  }
+  if (value >= p.min && value <= p.max) return { status:'normal', message:'Normal' };
+  if (value < p.min) return { status:'critical', message:`Abaixo do mínimo (${p.min})` };
+  return { status:'critical', message:`Acima do máximo (${p.max})` };
+}
+
+/* ================= DADOS ================= */
+function getParameterValues(p) {
+  if (p.type === 'column') {
+    const proj = getActive();
+    if (!proj || !proj.dataset) return [];
+    const idx = proj.dataset.headers.indexOf(p.column);
+    if (idx < 0) return [];
+    return proj.dataset.rows.map(r => toNumber(r[idx])).filter(v => !isNaN(v));
+  }
+  return [toNumber(p.value)];
+}
+
+/* ================= PROJETO ================= */
+const getActive = () => projects.find(p => p.id === activeProjectId) || projects[0];
+const save = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(projects)); } catch(e){ console.warn('Falha ao salvar', e); } };
+
+function defaultProject() {
+  return { id:uid(), name:'Meu Primeiro Projeto', createdAt:new Date().toISOString(), dataset:null, parameters:[
+    { id:uid(), title:'Glicose', unit:'mg/dL', type:'manual', value:95, min:70, max:100, conditions:[] },
+    { id:uid(), title:'Estoque Produto A', unit:'unidades', type:'manual', value:8, min:10, max:100, conditions:[
+      { type:'lt', value1:10, value2:0, status:'critical', message:'Risco de ruptura' },
+      { type:'between', value1:10, value2:30, status:'warning', message:'Repor em breve' }
+    ]},
+    { id:uid(), title:'Colesterol Total', unit:'mg/dL', type:'manual', value:215, min:0, max:200, conditions:[] }
+  ]};
+}
+
+function addProject() {
+  const p = { id:uid(), name:'Novo Projeto', createdAt:new Date().toISOString(), dataset:null, parameters:[] };
+  projects.push(p); activeProjectId = p.id; save(); renderAll();
+}
+function switchProject(id) { activeProjectId = id; renderAll(); }
+function updateProjectName(v) { getActive().name = v; save(); renderSidebar(); }
+
+/* ================= PARÂMETROS ================= */
+function addParameter() {
+  getActive().parameters.push({ id:uid(), title:'Novo Parâmetro', unit:'', type:'manual', value:0, min:0, max:100, conditions:[] });
+  save(); renderParameters();
+}
+function removeParameter(id) {
+  const p = getActive(); p.parameters = p.parameters.filter(x => x.id !== id);
+  save(); renderAll();
+}
+function updateParam(id, field, raw) {
+  const p = getActive().parameters.find(x => x.id === id); if (!p) return;
+  p[field] = ['value','min','max'].includes(field) ? (parseFloat(raw) || 0) : raw;
+  save();
+  updateBadge(id);
+  updateStatsLine(id);
+}
+
+function updateBadge(id) {
+  const p = getActive().parameters.find(x => x.id === id);
+  const badge = document.querySelector(`[data-badge="${id}"]`);
+  if (!p || !badge) return;
+  const vals = getParameterValues(p);
+  if (!vals.length) { badge.textContent = 'SEM DADOS'; badge.style.background = COLORS.neutral; return; }
+  const statuses = vals.map(v => evaluateStatus(p, v).status);
+  const worst = statuses.includes('critical') ? 'critical' : statuses.includes('warning') ? 'warning' : 'normal';
+  badge.textContent = worst.toUpperCase();
+  badge.style.background = COLORS[worst];
+}
+
+function updateStatsLine(id) {
+  const p = getActive().parameters.find(x => x.id === id);
+  const el = document.querySelector(`[data-stats="${id}"]`);
+  if (!p || !el) return;
+  const vals = getParameterValues(p);
+  const statuses = vals.map(v => evaluateStatus(p, v).status);
+  const nN = statuses.filter(s=>s==='normal').length;
+  const nW = statuses.filter(s=>s==='warning').length;
+  const nC = statuses.filter(s=>s==='critical').length;
+  const avg = vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : NaN;
+  const isCol = p.type === 'column';
+  el.innerHTML = `${isCol ? `📊 Coluna <b>${escapeHtml(p.column)}</b> · ${vals.length} valores · média ${fmt(avg)}` : '✏️ Valor manual'}${vals.length ? ` · 🟢 ${nN} 🟡 ${nW} 🔴 ${nC}` : ''}`;
+}
+
+function toggleEditor(id) { document.getElementById('cond-'+id)?.classList.toggle('hidden'); }
+function addCondition(id) {
+  const p = getActive().parameters.find(x => x.id === id);
+  p.conditions.push({ type:'lt', value1:p.min, value2:p.max, status:'warning', message:'' });
+  save(); renderParameters();
+  document.getElementById('cond-'+id)?.classList.remove('hidden');
+  updateBadge(id); updateStatsLine(id);
+}
+function updateCond(pid, i, field, raw) {
+  const c = getActive().parameters.find(x => x.id === pid)?.conditions[i]; if (!c) return;
+  c[field] = ['value1','value2'].includes(field) ? (parseFloat(raw) || 0) : raw;
+  save();
+  updateBadge(pid); updateStatsLine(pid);
+}
+function removeCond(pid, i) {
+  const p = getActive().parameters.find(x => x.id === pid);
+  p.conditions.splice(i, 1); save(); renderParameters();
+  document.getElementById('cond-'+pid)?.classList.remove('hidden');
+  updateBadge(pid); updateStatsLine(pid);
+}
+
+/* ================= IMPORT ================= */
+function detectSeparator(line) {
+  const counts = { ',':0, ';':0, '\t':0 };
+  let inQ = false;
+  for (const ch of line) {
+    if (ch === '"') inQ = !inQ;
+    else if (!inQ && counts[ch] !== undefined) counts[ch]++;
+  }
+  return Object.entries(counts).sort((a,b)=>b[1]-a[1])[0][0];
+}
+
+function parseCSV(text) {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim() !== '');
+  if (!lines.length) return { headers:[], rows:[] };
+  const sep = detectSeparator(lines[0]);
+  const parseLine = (line) => {
+    const out = []; let cur = ''; let inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (inQ) {
+        if (ch === '"') { if (line[i+1] === '"') { cur += '"'; i++; } else inQ = false; }
+        else cur += ch;
+      } else {
+        if (ch === '"') inQ = true;
+        else if (ch === sep) { out.push(cur); cur = ''; }
+        else cur += ch;
+      }
+    }
+    out.push(cur);
+    return out;
+  };
+  const headers = parseLine(lines[0]).map(h => h.trim());
+  const rows = lines.slice(1).map(l => parseLine(l));
+  return { headers, rows };
+}
+
+function isNumericColumn(headers, rows, idx) {
+  let numeric = 0, total = 0;
+  for (const r of rows) {
+    const v = r[idx];
+    if (v === undefined || v === null || String(v).trim() === '') continue;
+    total++;
+    if (!isNaN(toNumber(v))) numeric++;
+  }
+  return total > 0 && numeric / total >= 0.6;
+}
+
+function importDataset(headers, rows, fileName) {
+  const proj = getActive();
+  proj.dataset = { headers, rows, fileName: fileName || 'planilha' };
+  proj.lineColumns = undefined;
+  const existing = new Set(proj.parameters.filter(p => p.type === 'column').map(p => p.column));
+  headers.forEach((h, idx) => {
+    if (existing.has(h)) return;
+    if (isNumericColumn(headers, rows, idx)) {
+      const vals = rows.map(r => toNumber(r[idx])).filter(v => !isNaN(v));
+      const min = vals.length ? Math.min(...vals) : 0;
+      const max = vals.length ? Math.max(...vals) : 100;
+      proj.parameters.push({
+        id: uid(), title: h, unit: '', type: 'column', column: h,
+        min, max, conditions: []
+      });
+    }
+  });
+  save(); renderAll(); switchTab('params');
+}
+
+function removeDataset() {
+  const proj = getActive();
+  if (!proj.dataset) return;
+  if (!confirm('Remover a planilha importada e os parâmetros de coluna?')) return;
+  proj.dataset = null;
+  proj.lineColumns = undefined;
+  proj.parameters = proj.parameters.filter(p => p.type !== 'column');
+  save(); renderAll();
+}
+
+function handleImport(event) {
+  const input = event.target;
+  const file = input.files[0];
+  if (!file) return;
+  const ext = file.name.split('.').pop().toLowerCase();
+  const reset = () => { input.value = ''; };
+
+  if (ext === 'json') {
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const data = JSON.parse(e.target.result);
+        const arr = Array.isArray(data) ? data : (data && Array.isArray(data.projects) ? data.projects : null);
+        if (!arr) { alert('Formato JSON inválido.'); return; }
+        projects = arr;
+        activeProjectId = projects[0]?.id || null;
+        save(); renderAll();
+      } catch (err) { alert('Erro ao ler JSON: ' + err.message); }
+      finally { reset(); }
+    };
+    reader.readAsText(file);
+  } else if (ext === 'csv') {
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const { headers, rows } = parseCSV(e.target.result);
+        if (!headers.length) { alert('CSV vazio.'); return; }
+        importDataset(headers, rows, file.name);
+      } catch (err) { alert('Erro ao ler CSV: ' + err.message); }
+      finally { reset(); }
+    };
+    reader.readAsText(file, 'utf-8');
+  } else if (ext === 'xlsx' || ext === 'xls') {
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const wb = XLSX.read(e.target.result, { type: 'array' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const json = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+        if (!json.length) { alert('Planilha vazia.'); return; }
+        const headers = json[0].map(h => String(h).trim());
+        const rows = json.slice(1).map(r => r.map(c => c == null ? '' : String(c)));
+        importDataset(headers, rows, file.name);
+      } catch (err) { alert('Erro ao ler Excel: ' + err.message); }
+      finally { reset(); }
+    };
+    reader.readAsArrayBuffer(file);
+  } else {
+    alert('Formato não suportado. Use .json, .csv, .xlsx ou .xls');
+    reset();
+  }
+}
+
+/* ================= EXPORT ================= */
+function handleExport() {
+  const data = JSON.stringify(projects, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `data-analyzer-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function exportReportCSV() {
+  const proj = getActive();
+  if (!proj) return;
+  const lines = [];
+  lines.push(['Parâmetro','N','Média','Mín','Máx','Normal','Atenção','Crítico'].join(';'));
+  proj.parameters.forEach(p => {
+    const vals = getParameterValues(p);
+    const statuses = vals.map(v => evaluateStatus(p, v).status);
+    const avg = vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : '';
+    lines.push([
+      p.title, vals.length,
+      avg !== '' ? avg.toFixed(2).replace('.', ',') : '',
+      vals.length ? Math.min(...vals) : '',
+      vals.length ? Math.max(...vals) : '',
+      statuses.filter(s=>s==='normal').length,
+      statuses.filter(s=>s==='warning').length,
+      statuses.filter(s=>s==='critical').length,
+    ].join(';'));
+  });
+  const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `relatorio-${(proj.name||'projeto').replace(/\s+/g,'-')}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* ================= RENDER ================= */
+function renderSidebar() {
+  document.getElementById('project-list').innerHTML = projects.map(p =>
+    `<button onclick="switchProject('${p.id}')" class="w-full text-left px-3 py-2 rounded text-sm font-medium ${p.id===activeProjectId?'bg-blue-50 text-blue-700':'text-gray-600 hover:bg-gray-50'}">${escapeHtml(p.name)}</button>`
+  ).join('');
+}
+
+function renderHeader() {
+  const el = document.getElementById('project-name');
+  if (document.activeElement !== el) el.value = getActive().name;
+}
+
+function numField(label, value, oninput) {
+  return `<div><label class="block text-xs text-gray-500 mb-1">${label}</label>
+    <input type="number" value="${value}" oninput="${oninput}" class="w-full border rounded px-2 py-1" /></div>`;
+}
+
+function conditionsEditor(p) {
+  return `
+    <div id="cond-${p.id}" class="hidden bg-gray-50 p-3 rounded border border-gray-200">
+      <p class="text-xs text-gray-500 mb-2">Sem regras ativas usa-se Mín/Máx. As condições são avaliadas de cima para baixo.</p>
+      ${p.conditions.map((c,i)=>`
+        <div class="flex flex-wrap gap-2 items-center mb-2 text-sm">
+          <select onchange="updateCond('${p.id}',${i},'type',this.value)" class="border rounded px-1 py-1">
+            <option value="lt" ${c.type==='lt'?'selected':''}>Menor que</option>
+            <option value="gt" ${c.type==='gt'?'selected':''}>Maior que</option>
+            <option value="between" ${c.type==='between'?'selected':''}>Entre</option>
+          </select>
+          <input type="number" value="${c.value1}" oninput="updateCond('${p.id}',${i},'value1',this.value)" class="w-20 border rounded px-1" />
+          ${c.type==='between' ? `<span>e</span><input type="number" value="${c.value2}" oninput="updateCond('${p.id}',${i},'value2',this.value)" class="w-20 border rounded px-1" />`:''}
+          <span>→</span>
+          <select onchange="updateCond('${p.id}',${i},'status',this.value)" class="border rounded px-1">
+            <option value="normal" ${c.status==='normal'?'selected':''}>Normal</option>
+            <option value="warning" ${c.status==='warning'?'selected':''}>Atenção</option>
+            <option value="critical" ${c.status==='critical'?'selected':''}>Crítico</option>
+          </select>
+          <input value="${escapeAttr(c.message)}" placeholder="Mensagem" oninput="updateCond('${p.id}',${i},'message',this.value)" class="flex-1 border rounded px-1 min-w-[110px]" />
+          <button onclick="removeCond('${p.id}',${i})" class="text-red-500" title="Remover regra">✕</button>
+        </div>`).join('')}
+      <button onclick="addCondition('${p.id}')" class="text-blue-600 text-sm hover:underline">+ Adicionar regra</button>
+    </div>`;
+}
+
+function renderParameters() {
+  const box = document.getElementById('parameters-container');
+  const proj = getActive();
+  const params = proj.parameters;
+  if (!params.length) {
+    box.innerHTML = '<p class="text-gray-400 text-sm">Nenhum parâmetro. Clique em "Adicionar Parâmetro" ou importe uma planilha.</p>';
+    return;
+  }
+
+  box.innerHTML = params.map(p => {
+    const vals = getParameterValues(p);
+    const statuses = vals.map(v => evaluateStatus(p, v).status);
+    const nN = statuses.filter(s=>s==='normal').length;
+    const nW = statuses.filter(s=>s==='warning').length;
+    const nC = statuses.filter(s=>s==='critical').length;
+    const worst = nC > 0 ? 'critical' : nW > 0 ? 'warning' : 'normal';
+    const avg = vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : NaN;
+    const isCol = p.type === 'column';
+
+    return `
+    <div class="bg-white p-4 rounded-lg shadow border border-gray-200" data-param="${p.id}">
+      <div class="flex justify-between items-center mb-3 gap-3">
+        <input value="${escapeAttr(p.title)}" oninput="updateParam('${p.id}','title',this.value)"
+               class="text-lg font-bold border-b border-gray-300 focus:border-blue-500 outline-none flex-1" />
+        <span data-badge="${p.id}" style="background:${COLORS[worst]}" class="px-3 py-1 rounded-full text-xs font-bold text-white shrink-0">${worst.toUpperCase()}</span>
+        <button onclick="removeParameter('${p.id}')" class="text-gray-400 hover:text-red-500" title="Remover parâmetro">🗑️</button>
+      </div>
+      <div data-stats="${p.id}" class="text-xs text-gray-500 mb-3">
+        ${isCol ? `📊 Coluna <b>${escapeHtml(p.column)}</b> · ${vals.length} valores · média ${fmt(avg)}` : '✏️ Valor manual'}
+        ${vals.length ? ` · 🟢 ${nN} 🟡 ${nW} 🔴 ${nC}` : ''}
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-3">
+        ${isCol
+          ? `<div><label class="block text-xs text-gray-500 mb-1">Média</label><input value="${fmt(avg)}" disabled class="w-full border rounded px-2 py-1 bg-gray-50 text-gray-500" /></div>`
+          : numField('Valor Atual', p.value, `updateParam('${p.id}','value',this.value)`)}
+        ${numField('Mínimo', p.min, `updateParam('${p.id}','min',this.value)`)}
+        ${numField('Máximo', p.max, `updateParam('${p.id}','max',this.value)`)}
+        <div><label class="block text-xs text-gray-500 mb-1">Unidade</label>
+          <input value="${escapeAttr(p.unit)}" oninput="updateParam('${p.id}','unit',this.value)" class="w-full border rounded px-2 py-1" /></div>
+        <div class="flex items-end"><button onclick="toggleEditor('${p.id}')" class="w-full bg-gray-100 hover:bg-gray-200 px-3 py-1 rounded text-sm">Regras (${p.conditions.length})</button></div>
+      </div>
+      ${conditionsEditor(p)}
+    </div>`;
+  }).join('');
+}
+
+function renderDatasetPreview() {
+  const box = document.getElementById('dataset-preview');
+  const proj = getActive();
+  if (!proj.dataset || !proj.dataset.rows.length) {
+    box.innerHTML = '<p class="text-gray-400 text-sm">Nenhuma planilha importada. Use "Importar" para enviar um CSV ou Excel (.xlsx).</p>';
+    return;
+  }
+  const { headers, rows, fileName } = proj.dataset;
+  const paramsByCol = {};
+  proj.parameters.filter(p => p.type === 'column').forEach(p => paramsByCol[p.column] = p);
+
+  const maxRows = 20;
+  const displayRows = rows.slice(0, maxRows);
+
+  box.innerHTML = `
+    <div class="text-xs text-gray-500 mb-2">📎 ${escapeHtml(fileName)} · ${rows.length} linha(s) · ${headers.length} coluna(s)</div>
+    <div class="overflow-x-auto">
+      <table class="min-w-full text-sm">
+        <thead class="bg-gray-50">
+          <tr>${headers.map(h => `<th class="px-3 py-2 text-left font-semibold text-gray-600 border-b whitespace-nowrap">${escapeHtml(h)}</th>`).join('')}</tr>
+        </thead>
+        <tbody>
+          ${displayRows.map(r => `<tr>${r.map((c, i) => {
+            const h = headers[i];
+            const p = paramsByCol[h];
+            let cls = '';
+            if (p) {
+              const v = toNumber(c);
+              if (!isNaN(v)) {
+                const s = evaluateStatus(p, v).status;
+                cls = s === 'critical' ? 'cell-critical'
+                    : s === 'warning'  ? 'cell-warning'
+                    :                    'cell-normal';
+              }
+            }
+            return `<td class="px-3 py-2 border-b whitespace-nowrap ${cls}">${escapeHtml(c)}</td>`;
+          }).join('')}</tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+    ${rows.length > maxRows ? `<p class="text-xs text-gray-400 mt-2">Mostrando ${maxRows} de ${rows.length} linhas.</p>` : ''}
+  `;
+}
+
+/* ================= ABAS ================= */
+function switchTab(tab) {
+  activeTab = tab;
+  ['params','charts','summary'].forEach(t => {
+    const btn = document.getElementById('tab-' + t);
+    const content = document.getElementById('content-' + t);
+    const on = t === tab;
+    content.classList.toggle('hidden', !on);
+    btn.className = 'tab-btn px-6 py-3 font-medium text-sm border-b-2 transition-colors ' +
+      (on ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700');
+  });
+  if (tab === 'charts')  renderCharts();
+  if (tab === 'summary') renderSummary();
+}
+
+/* ================= GRÁFICOS ================= */
+function populateChartSelect() {
+  const sel = document.getElementById('chart-param-select');
+  if (!sel) return;
+  const proj = getActive();
+  const current = sel.value;
+  const opts = ['<option value="all">Média por parâmetro</option>'];
+  proj.parameters.filter(p => p.type === 'column').forEach(p => {
+    opts.push(`<option value="${p.id}">${escapeHtml(p.title)} (por linha)</option>`);
+  });
+  sel.innerHTML = opts.join('');
+  if ([...sel.options].some(o => o.value === current)) sel.value = current;
+}
+
+function getChartData() {
+  const proj = getActive();
+  const sel = document.getElementById('chart-param-select')?.value || 'all';
+
+  if (sel === 'all') {
+    const labels = proj.parameters.map(p => p.title || 'Sem título');
+    const values = proj.parameters.map(p => {
+      const vals = getParameterValues(p);
+      return vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : 0;
+    });
+    const statuses = values.map((v, i) => {
+      const p = proj.parameters[i];
+      return getParameterValues(p).length ? evaluateStatus(p, v).status : 'normal';
+    });
+    const allStatuses = proj.parameters.flatMap(p =>
+      getParameterValues(p).map(v => evaluateStatus(p, v).status)
+    );
+    return { labels, values, statuses: allStatuses };
+  }
+
+  const p = proj.parameters.find(x => x.id === sel);
+  if (!p) return { labels:[], values:[], statuses:[] };
+
+  const vals = getParameterValues(p);
+  let labels;
+  if (p.type === 'column' && proj.dataset) {
+    labels = proj.dataset.rows.map((r, i) => {
+      const first = r[0];
+      return first && isNaN(toNumber(first)) ? first : `#${i+1}`;
+    });
+  } else {
+    labels = [p.title];
+  }
+  const statuses = vals.map(v => evaluateStatus(p, v).status);
+  return { labels, values: vals, statuses };
+}
+
+function getNumericColumns() {
+  const proj = getActive();
+  if (!proj.dataset) return [];
+  return proj.dataset.headers.slice(1).filter((h, idx) =>
+    isNumericColumn(proj.dataset.headers, proj.dataset.rows, idx + 1)
+  );
+}
+
+function getPeriodColumns() {
+  return getNumericColumns().filter(c => !/evolu/i.test(c));
+}
+
+function getLineColumns() {
+  const proj = getActive();
+  const periodCols = getPeriodColumns();
+  if (!proj.lineColumns) {
+    proj.lineColumns = [...periodCols];
+  }
+  return proj.lineColumns
+    .filter(c => periodCols.includes(c))
+    .sort((a, b) => proj.dataset.headers.indexOf(a) - proj.dataset.headers.indexOf(b));
+}
+
+function toggleLineColumn(col, checked) {
+  const proj = getActive();
+  if (!proj.lineColumns) proj.lineColumns = [];
+  if (checked) {
+    if (!proj.lineColumns.includes(col)) proj.lineColumns.push(col);
+  } else {
+    proj.lineColumns = proj.lineColumns.filter(c => c !== col);
+  }
+  save();
+  renderLineChart();
+}
+
+function populateLineColSelector() {
+  const proj = getActive();
+  const box = document.getElementById('line-cols-selector');
+  if (!box) return;
+  if (!proj.dataset) { box.innerHTML = ''; return; }
+
+  const periodCols = getPeriodColumns();
+  if (!periodCols.length) {
+    box.innerHTML = '<span class="text-gray-400">Sem colunas de período</span>';
+    return;
+  }
+
+  const selected = new Set(getLineColumns());
+  box.innerHTML = periodCols.map(col => `
+    <label class="flex items-center gap-1 cursor-pointer hover:text-blue-600">
+      <input type="checkbox" value="${escapeAttr(col)}" ${selected.has(col) ? 'checked' : ''}
+        onchange="toggleLineColumn(this.value, this.checked)" class="cursor-pointer" />
+      <span>${escapeHtml(col)}</span>
+    </label>
+  `).join('');
+}
+
+function renderLineChart() {
+  const proj = getActive();
+  const canvas = document.getElementById('lineChart');
+  const emptyEl = document.getElementById('line-empty');
+  const wrapEl = document.getElementById('line-canvas-wrap');
+  const noteEl = document.getElementById('line-count-note');
+  if (!canvas) return;
+
+  if (!proj.dataset || !proj.dataset.rows.length) {
+    if (lineChart) { lineChart.destroy(); lineChart = null; }
+    emptyEl.classList.remove('hidden');
+    wrapEl.classList.add('hidden');
+    if (noteEl) noteEl.textContent = '';
+    return;
+  }
+
+  const selectedCols = getLineColumns();
+  if (selectedCols.length < 2) {
+    if (lineChart) { lineChart.destroy(); lineChart = null; }
+    emptyEl.textContent = 'Selecione pelo menos 2 colunas de período para ver a evolução.';
+    emptyEl.classList.remove('hidden');
+    wrapEl.classList.add('hidden');
+    if (noteEl) noteEl.textContent = '';
+    return;
+  }
+
+  emptyEl.classList.add('hidden');
+  wrapEl.classList.remove('hidden');
+
+  const { headers, rows } = proj.dataset;
+  const colIndices = selectedCols.map(c => headers.indexOf(c));
+  const paramByCol = {};
+  proj.parameters.filter(p => p.type === 'column').forEach(p => paramByCol[p.column] = p);
+
+  const maxLines = 30;
+  const displayRows = rows.slice(0, maxLines);
+  const truncated = rows.length > maxLines;
+
+  const datasets = displayRows.map((row, i) => {
+    const name = row[0] || `Linha ${i + 1}`;
+    const data = colIndices.map(idx => {
+      const v = toNumber(row[idx]);
+      return isNaN(v) ? null : v;
+    });
+    const pointColors = data.map((v, j) => {
+      const p = paramByCol[selectedCols[j]];
+      if (!p || v === null) return COLORS.neutral;
+      return COLORS[evaluateStatus(p, v).status];
+    });
+    const color = LINE_COLORS[i % LINE_COLORS.length];
+    return {
+      label: String(name),
+      data,
+      borderColor: color,
+      backgroundColor: color + '20',
+      pointBackgroundColor: pointColors,
+      pointBorderColor: pointColors,
+      tension: 0.3,
+      fill: false,
+      pointRadius: 4,
+      pointHoverRadius: 7,
+      spanGaps: true,
+    };
+  });
+
+  const legendSize = displayRows.length > 15 ? 10 : 12;
+
+  if (lineChart) lineChart.destroy();
+  lineChart = new Chart(canvas, {
+    type: 'line',
+    data: { labels: selectedCols, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { boxWidth: 12, padding: 8, font: { size: legendSize } }
+        },
+        tooltip: {
+          callbacks: {
+            label: (ctx) => `${ctx.dataset.label}: ${fmt(ctx.parsed.y)}`
+          }
+        }
+      },
+      scales: {
+        y: { beginAtZero: false },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+
+  if (noteEl) {
+    noteEl.textContent = truncated
+      ? ` · Mostrando ${maxLines} de ${rows.length} linhas`
+      : ` · ${displayRows.length} aluno(s)`;
+  }
+}
+
+function renderCharts() {
+  populateChartSelect();
+  populateLineColSelector();
+
+  const proj = getActive();
+  const empty = document.getElementById('charts-empty');
+  const grid  = document.getElementById('charts-grid');
+
+  if (!proj.parameters.length) {
+    if (barChart) { barChart.destroy(); barChart = null; }
+    if (pieChart) { pieChart.destroy(); pieChart = null; }
+    if (lineChart) { lineChart.destroy(); lineChart = null; }
+    empty.classList.remove('hidden');
+    grid.classList.add('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+  grid.classList.remove('hidden');
+
+  const { labels, values, statuses } = getChartData();
+
+  let barStatuses;
+  const sel = document.getElementById('chart-param-select').value;
+  if (sel === 'all') {
+    barStatuses = values.map((v, i) => {
+      const p = proj.parameters[i];
+      return getParameterValues(p).length ? evaluateStatus(p, v).status : 'normal';
+    });
+  } else {
+    barStatuses = statuses;
+  }
+
+  if (barChart) barChart.destroy();
+  barChart = new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Valor',
+        data: values,
+        backgroundColor: barStatuses.map(s => COLORS[s] + 'cc'),
+        borderColor: barStatuses.map(s => COLORS[s]),
+        borderWidth: 1,
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true } }
+    }
+  });
+
+  const counts = { normal:0, warning:0, critical:0 };
+  statuses.forEach(s => { if (counts[s] !== undefined) counts[s]++; });
+
+  if (pieChart) pieChart.destroy();
+  pieChart = new Chart(document.getElementById('pieChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Normal', 'Atenção', 'Crítico'],
+      datasets: [{
+        data: [counts.normal, counts.warning, counts.critical],
+        backgroundColor: [COLORS.normal, COLORS.warning, COLORS.critical],
+        borderWidth: 1,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom' } }
+    }
+  });
+
+  renderLineChart();
+}
+
+/* ================= RELATÓRIO ================= */
+
+/* NOVO: cabeçalho do PDF */
+function updateReportHeader() {
+  const proj = getActive();
+  const el = document.getElementById('report-header');
+  if (!el) return;
+  const date = new Date().toLocaleDateString('pt-BR', { day:'2-digit', month:'long', year:'numeric' });
+  el.innerHTML = `
+    <h1>${escapeHtml(proj.name || 'Relatório')}</h1>
+    <p>Relatório gerado em ${date}</p>
+  `;
+}
+
+/* NOVO: dados por aluno */
+function getStudentReportData() {
+  const proj = getActive();
+  if (!proj.dataset || !proj.dataset.rows.length) return null;
+
+  const { headers, rows } = proj.dataset;
+  const periodCols = getPeriodColumns();
+  if (periodCols.length < 1) return null;
+
+  const colIndices = periodCols.map(c => headers.indexOf(c));
+  const paramByCol = {};
+  proj.parameters.filter(p => p.type === 'column').forEach(p => paramByCol[p.column] = p);
+
+  const students = rows.map((row, i) => {
+    const first = row[0];
+    const name = first && isNaN(toNumber(first)) ? first : `#${i+1}`;
+    const values = colIndices.map(idx => toNumber(row[idx]));
+    const validValues = values.filter(v => !isNaN(v));
+    const avg = validValues.length ? validValues.reduce((a,b)=>a+b,0)/validValues.length : NaN;
+    const evolution = validValues.length >= 2 ? validValues[validValues.length-1] - validValues[0] : NaN;
+    const statuses = values.map((v, j) => {
+      const p = paramByCol[periodCols[j]];
+      if (isNaN(v) || !p) return null;
+      return evaluateStatus(p, v).status;
+    });
+    let lastStatus = 'normal';
+    for (let j = statuses.length - 1; j >= 0; j--) {
+      if (statuses[j]) { lastStatus = statuses[j]; break; }
+    }
+    const worst = statuses.includes('critical') ? 'critical' : statuses.includes('warning') ? 'warning' : 'normal';
+    return { name, values, statuses, avg, evolution, lastStatus, worst };
+  });
+
+  return { periodCols, students };
+}
+
+/* NOVO: tabela por aluno */
+function renderStudentReport() {
+  const data = getStudentReportData();
+  if (!data) {
+    return '<p class="text-gray-400 text-sm p-4">Importe uma planilha com colunas de período para ver o desempenho por aluno.</p>';
+  }
+  const { periodCols, students } = data;
+  const hasEvolution = periodCols.length >= 2;
+
+  let html = '<table class="min-w-full text-sm"><thead class="bg-gray-50"><tr>';
+  html += '<th class="px-3 py-2 text-left font-semibold text-gray-600 border-b">Aluno</th>';
+  periodCols.forEach(col => {
+    html += `<th class="px-3 py-2 text-right font-semibold text-gray-600 border-b whitespace-nowrap">${escapeHtml(col)}</th>`;
+  });
+  html += '<th class="px-3 py-2 text-right font-semibold text-gray-600 border-b">Média</th>';
+  if (hasEvolution) {
+    html += '<th class="px-3 py-2 text-right font-semibold text-gray-600 border-b whitespace-nowrap">Evolução</th>';
+  }
+  html += '<th class="px-3 py-2 text-center font-semibold text-gray-600 border-b">Status</th>';
+  html += '</tr></thead><tbody>';
+
+  students.forEach(s => {
+    html += '<tr class="hover:bg-gray-50">';
+    html += `<td class="px-3 py-2 border-b font-medium whitespace-nowrap">${escapeHtml(s.name)}</td>`;
+    s.values.forEach((v, j) => {
+      const st = s.statuses[j];
+      const cls = st === 'critical' ? 'cell-critical'
+                : st === 'warning'  ? 'cell-warning'
+                : st === 'normal'   ? 'cell-normal' : '';
+      html += `<td class="px-3 py-2 border-b text-right ${cls}">${isNaN(v) ? '—' : fmt(v, 1)}</td>`;
+    });
+    html += `<td class="px-3 py-2 border-b text-right font-medium">${fmt(s.avg, 2)}</td>`;
+    if (hasEvolution) {
+      const evText = isNaN(s.evolution) ? '—' : (s.evolution > 0 ? '+' : '') + fmt(s.evolution, 1);
+      const evCls = isNaN(s.evolution) ? 'text-gray-400'
+                  : s.evolution > 0 ? 'text-emerald-600'
+                  : s.evolution < 0 ? 'text-red-600' : 'text-gray-400';
+      html += `<td class="px-3 py-2 border-b text-right font-bold ${evCls}">${evText}</td>`;
+    }
+    const badgeCls = `badge-${s.lastStatus}`;
+    const badgeTxt = s.lastStatus === 'critical' ? 'CRÍTICO'
+                   : s.lastStatus === 'warning'  ? 'ATENÇÃO'
+                   : 'NORMAL';
+    html += `<td class="px-3 py-2 border-b text-center"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${badgeCls}" style="background:${COLORS[s.lastStatus]}22; color:${COLORS[s.lastStatus]}; border:1px solid ${COLORS[s.lastStatus]}55">${badgeTxt}</span></td>`;
+    html += '</tr>';
+  });
+
+  html += '</tbody></table>';
+  return html;
+}
+
+/* NOVO: destaques */
+function renderHighlights() {
+  const data = getStudentReportData();
+  if (!data || data.periodCols.length < 2) return '';
+  const { students } = data;
+
+  const improved = students
+    .filter(s => Number.isFinite(s.evolution) && s.evolution > 0)
+    .sort((a, b) => b.evolution - a.evolution)
+    .slice(0, 5);
+
+  const critical = students
+    .filter(s => s.worst === 'critical')
+    .sort((a, b) => (Number.isFinite(a.avg) ? a.avg : 0) - (Number.isFinite(b.avg) ? b.avg : 0))
+    .slice(0, 5);
+
+  if (!improved.length && !critical.length) return '';
+
+  let html = '<div class="report-card bg-white rounded-lg shadow overflow-hidden">';
+  html += '<div class="report-card-header p-4 bg-gray-50 border-b font-bold">⭐ Destaques</div>';
+  html += '<div class="p-4 grid md:grid-cols-2 gap-6 highlight-list">';
+
+  if (improved.length) {
+    html += '<div>';
+    html += '<div class="text-xs font-bold text-emerald-600 uppercase tracking-wide mb-2">📈 Maiores melhoras</div>';
+    html += '<div class="space-y-1">';
+    improved.forEach(s => {
+      html += `<div class="flex justify-between items-center text-sm">
+        <span>${escapeHtml(s.name)}</span>
+        <span class="font-bold text-emerald-600">+${fmt(s.evolution, 1)}</span>
+      </div>`;
+    });
+    html += '</div></div>';
+  }
+
+  if (critical.length) {
+    html += '<div>';
+    html += '<div class="text-xs font-bold text-red-600 uppercase tracking-wide mb-2">⚠️ Precisam de atenção</div>';
+    html += '<div class="space-y-1">';
+    critical.forEach(s => {
+      html += `<div class="flex justify-between items-center text-sm">
+        <span>${escapeHtml(s.name)}</span>
+        <span class="text-xs text-gray-500">média ${fmt(s.avg, 1)}</span>
+      </div>`;
+    });
+    html += '</div></div>';
+  }
+
+  html += '</div></div>';
+  return html;
+}
+
+function statCard(label, value, icon, colorClass = 'text-gray-800') {
+  return `<div class="stat-card bg-white rounded-lg shadow p-4">
+    <div class="stat-label text-xs text-gray-500 uppercase tracking-wide mb-1">${icon} ${label}</div>
+    <div class="stat-value text-2xl font-bold ${colorClass}">${value}</div>
+  </div>`;
+}
+
+function renderSummary() {
+  const proj = getActive();
+  updateReportHeader(); // NOVO
+
+  const statsBox = document.getElementById('summary-stats');
+  const detailsBox = document.getElementById('summary-details');
+  const highlightsBox = document.getElementById('summary-highlights'); // NOVO
+  const studentsCard = document.getElementById('summary-students-card'); // NOVO
+  const studentsBox = document.getElementById('summary-students'); // NOVO
+
+  let totalValues = 0, totalNormal = 0, totalWarning = 0, totalCritical = 0;
+  const rows = proj.parameters.map(p => {
+    const vals = getParameterValues(p);
+    const statuses = vals.map(v => evaluateStatus(p, v).status);
+    const n = vals.length;
+    const nN = statuses.filter(s=>s==='normal').length;
+    const nW = statuses.filter(s=>s==='warning').length;
+    const nC = statuses.filter(s=>s==='critical').length;
+    totalValues += n; totalNormal += nN; totalWarning += nW; totalCritical += nC;
+    const avg = n ? vals.reduce((a,b)=>a+b,0)/n : NaN;
+    const min = n ? Math.min(...vals) : NaN;
+    const max = n ? Math.max(...vals) : NaN;
+    return { p, n, avg, min, max, nN, nW, nC };
+  });
+
+  statsBox.innerHTML = `
+    ${statCard('Parâmetros', proj.parameters.length, '📋')}
+    ${statCard('Valores analisados', totalValues, '🔢')}
+    ${statCard('Normal', totalNormal, '🟢', 'text-emerald-600')}
+    ${statCard('Atenção', totalWarning, '🟡', 'text-amber-600')}
+    ${statCard('Crítico', totalCritical, '🔴', 'text-red-600')}
+  `;
+
+  detailsBox.innerHTML = `
+    <table class="min-w-full text-sm">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-3 py-2 text-left font-semibold text-gray-600 border-b">Parâmetro</th>
+          <th class="px-3 py-2 text-right font-semibold text-gray-600 border-b">N</th>
+          <th class="px-3 py-2 text-right font-semibold text-gray-600 border-b">Média</th>
+          <th class="px-3 py-2 text-right font-semibold text-gray-600 border-b">Mín</th>
+          <th class="px-3 py-2 text-right font-semibold text-gray-600 border-b">Máx</th>
+          <th class="px-3 py-2 text-right font-semibold text-gray-600 border-b">🟢</th>
+          <th class="px-3 py-2 text-right font-semibold text-gray-600 border-b">🟡</th>
+          <th class="px-3 py-2 text-right font-semibold text-gray-600 border-b">🔴</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows.map(r => `
+          <tr class="hover:bg-gray-50">
+            <td class="px-3 py-2 border-b">${escapeHtml(r.p.title)}${r.p.unit ? ` <span class="text-gray-400">(${escapeHtml(r.p.unit)})</span>` : ''}</td>
+            <td class="px-3 py-2 border-b text-right">${r.n}</td>
+            <td class="px-3 py-2 border-b text-right">${fmt(r.avg)}</td>
+            <td class="px-3 py-2 border-b text-right">${fmt(r.min)}</td>
+            <td class="px-3 py-2 border-b text-right">${fmt(r.max)}</td>
+            <td class="px-3 py-2 border-b text-right text-emerald-600 font-medium">${r.nN}</td>
+            <td class="px-3 py-2 border-b text-right text-amber-600 font-medium">${r.nW}</td>
+            <td class="px-3 py-2 border-b text-right text-red-600 font-medium">${r.nC}</td>
+          </tr>`).join('')}
+      </tbody>
+    </table>
+  `;
+
+  /* NOVO: destaques */
+  if (highlightsBox) highlightsBox.innerHTML = renderHighlights();
+
+  /* NOVO: desempenho por aluno */
+  if (studentsCard && studentsBox) {
+    if (proj.dataset && getPeriodColumns().length >= 1) {
+      studentsCard.classList.remove('hidden');
+      studentsBox.innerHTML = renderStudentReport();
+    } else {
+      studentsCard.classList.add('hidden');
+    }
+  }
+}
+
+/* ================= RENDER ALL ================= */
+function renderAll() {
+  if (!projects.length) { projects = [defaultProject()]; activeProjectId = projects[0].id; save(); }
+  if (!activeProjectId || !projects.some(p => p.id === activeProjectId)) activeProjectId = projects[0].id;
+  renderSidebar();
+  renderHeader();
+  renderParameters();
+  renderDatasetPreview();
+  populateChartSelect();
+  switchTab(activeTab);
+}
+
+/* ================= INIT ================= */
+function init() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) projects = JSON.parse(saved);
+  } catch (e) { projects = []; }
+  if (!Array.isArray(projects)) projects = [];
+  renderAll();
+}
+
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
