@@ -188,3 +188,7 @@ Ideias de evolução:
     Tema escuro
 
 <p align="center"> Feito com 💙 para quem vive de planilha. </p>
+
+## 📄 Licença
+
+Este projeto está sob a licença MIT. Veja o arquivo [LICENSE](LICENSE) para mais detalhes.
