@@ -53,7 +53,7 @@ Foi pensado para ser genérico de propósito — a mesma ferramenta serve para n
 1. Baixe o projeto
 bash
 
-git clone https://github.com/seu-usuario/data-analyzer.git
+git clone https://github.com/ronierpsilva/data-analyzer.git
 
 Ou simplesmente baixe o arquivo index.html.
 2. Abra no navegador
