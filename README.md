@@ -50,21 +50,20 @@ Foi pensado para ser genérico de propósito — a mesma ferramenta serve para n
   🗂️ Múltiplos projetos — organize análises diferentes em projetos separados.
 
 ## 🚀 Como usar
-1. Baixe o projeto
-bash
 
-git clone https://github.com/ronierpsilva/data-analyzer.git
+1. Baixe o projeto <br>
+bash <br>
+git clone https://github.com/ronierpsilva/data-analyzer.git <br>
+Ou simplesmente baixe o arquivo index.html. <br>
 
-Ou simplesmente baixe o arquivo index.html.
-2. Abra no navegador
+2. Abra no navegador <br>
+Não precisa de servidor. Dê duplo clique em index.html ou arraste o arquivo para o navegador. <br>
 
-Não precisa de servidor. Dê duplo clique em index.html ou arraste o arquivo para o navegador.
-3. Importe uma planilha
+3. Importe uma planilha <br>
+Clique em ⬆️ Importar e selecione um .csv ou .xlsx. As colunas numéricas viram parâmetros automaticamente. <br>
 
-Clique em ⬆️ Importar e selecione um .csv ou .xlsx. As colunas numéricas viram parâmetros automaticamente.
-4. Ajuste e analise
-
-Defina os limites Mín/Máx e, se quiser, crie regras específicas. Depois navegue entre as abas Parâmetros, Gráficos e Relatório.
+4. Ajuste e analise <br>
+Defina os limites Mín/Máx e, se quiser, crie regras específicas. Depois navegue entre as abas Parâmetros, Gráficos e Relatório. <br>
 📚 Exemplos de uso
 🎓 Notas de alunos
 
@@ -91,7 +90,7 @@ Configuração sugerida em cada matéria:
 Para ver a melhora de cada aluno, use uma coluna por período (bimestre, mês, etapa):
 csv
 
-''' Aluno;1º Bimestre;2º Bimestre;3º Bimestre;4º Bimestre <br>
+Aluno;1º Bimestre;2º Bimestre;3º Bimestre;4º Bimestre <br>
 Ana;6.0;7.0;8.0;9.0 <br>
 Bruno;5.0;5.5;6.0;6.5 <br>
 Carla;8.0;8.5;7.5;9.0 <br>
